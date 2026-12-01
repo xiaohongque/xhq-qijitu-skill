@@ -1,5 +1,5 @@
 ---
-name: video-prompt-rewrite
+name: xhq-qijitu-skill
 description: Rewrite a video-generation prompt script (scenes, shots, prompts, camera moves, style, timing, audio) according to the user's demand. Use when the user asks to edit, translate, restyle, extend, shorten, or otherwise modify an existing video prompt script. Writes the rewritten version to a NEW file and keeps the original untouched.
 allowed-tools: Read, Write, Glob, Grep, Bash
 ---
