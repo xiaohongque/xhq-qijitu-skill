@@ -13,10 +13,10 @@ Two Agent Skills for video prompt scripts and video analysis. They use the stand
 
 ### Easiest: let your agent do it
 
-Paste this to your agent (replace `<repo-url>` with this repository's URL):
+Paste this to your agent:
 
 ```
-Read <repo-url>/blob/main/INSTALL.md and follow the instructions to install the skills.
+Read https://github.com/xiaohongque/xhq-qijitu-skill/blob/main/INSTALL.md and follow the instructions to install the skills.
 ```
 
 The agent will find the right skills directory for itself, copy both skills, and verify them. No terminal needed.
@@ -30,7 +30,7 @@ The agent will find the right skills directory for itself, copy both skills, and
 ### Advanced: git clone
 
 ```bash
-git clone <repo-url> xhq-qijitu-skill
+git clone https://github.com/xiaohongque/xhq-qijitu-skill/ xhq-qijitu-skill
 cd xhq-qijitu-skill
 ```
 
@@ -170,7 +170,7 @@ INSTALL.md                          # agent-readable install steps
 1. Push this repo to GitHub.
 2. Open **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose `main` and `/ (root)`.
-4. Save. The site will be available at `https://<username>.github.io/<repo-name>/`.
+4. Save. The site will be available at `https://xiaohongque.github.io/xhq-qijitu-skill/`.
 
 No build step is needed — every push to `main` republishes the site.
 

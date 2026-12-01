@@ -3,5 +3,7 @@
   "version": "1.0.0",
   "description": "Two Agent Skills for rewriting video prompt scripts and analyzing videos through an HTTP API.",
   "license": "MIT",
+  "homepage": "https://github.com/xiaohongque/xhq-qijitu-skill",
+  "repository": "https://github.com/xiaohongque/xhq-qijitu-skill",
   "skills": "./skills/"
 }
