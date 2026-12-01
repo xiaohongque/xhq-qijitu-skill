@@ -1,7 +1,6 @@
 ---
 name: video-prompt-rewrite
 description: Rewrite a video-generation prompt script (scenes, shots, prompts, camera moves, style, timing, audio) according to the user's demand. Use when the user asks to edit, translate, restyle, extend, shorten, or otherwise modify an existing video prompt script. Writes the rewritten version to a NEW file and keeps the original untouched.
-allowed-tools: Read, Write, Glob, Grep, Bash
 ---
 
 # Video Prompt Script Rewriter
@@ -12,7 +11,7 @@ A "video prompt script" is any structured document used to drive video generatio
 
 ## Inputs
 
-From `$ARGUMENTS` (and the current conversation), determine:
+From the user's message (and the current conversation), determine:
 
 1. **Target script** — a file path, an `@file` reference, or a script pasted inline in the message. Resolve file references with Glob/Read; for an inline script, treat the pasted text as the source and ask which filename to use for the output (and where it lives) if that matters. If multiple candidate files exist or none is identified, ask the user which file to rewrite.
 2. **Demand** — what to change (e.g. "make it cinematic", "change scene 3 to a snowy forest", "translate prompts to English", "shorten to 4 scenes", "add slow-motion to all shots").

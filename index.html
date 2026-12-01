@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xhq-qijitu-skill — 视频脚本与视频分析的 Agent Skills</title>
+  <meta name="description" content="两个 Agent Skill：改写视频提示词脚本，以及通过 HTTP API 分析视频。包含 WorkBuddy 的安装与使用说明。">
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --text: #1f2330;
+      --muted: #5c6273;
+      --line: #e3e6ee;
+      --accent: #4f46e5;
+      --accent-soft: #eef0ff;
+      --code-bg: #1e2330;
+      --code-text: #e8ebf5;
+      --ok: #0f9d6e;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    p code, li code, td code {
+      background: #eceef5; color: #333a52; padding: 0.1em 0.4em;
+      border-radius: 4px; font-size: 0.9em;
+    }
+
+    header {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .nav {
+      max-width: 960px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; color: var(--text); }
+    .brand span { color: var(--accent); }
+    nav { display: flex; gap: 22px; flex-wrap: wrap; }
+    nav a { color: var(--muted); font-size: 0.94rem; }
+    nav a:hover { color: var(--accent); text-decoration: none; }
+
+    main { max-width: 960px; margin: 0 auto; padding: 0 20px 80px; }
+    section { padding-top: 64px; }
+    h1, h2, h3 { line-height: 1.25; }
+    h2 { font-size: 1.7rem; margin: 0 0 8px; }
+    h3 { font-size: 1.12rem; margin: 32px 0 8px; }
+    .lead { color: var(--muted); font-size: 1.06rem; margin: 0 0 28px; }
+
+    .hero { padding: 84px 0 20px; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 14px; letter-spacing: -0.02em; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p { font-size: 1.15rem; color: var(--muted); max-width: 620px; margin: 0 0 28px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block; padding: 11px 20px; border-radius: 8px;
+      font-weight: 600; font-size: 0.96rem; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { text-decoration: none; opacity: 0.92; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 24px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 24px; box-shadow: 0 1px 2px rgba(20,25,45,0.03);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .tag {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--accent); background: var(--accent-soft);
+      padding: 3px 9px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .card p { color: var(--muted); margin: 0; }
+
+    .steps { counter-reset: step; margin-top: 24px; }
+    .step { position: relative; padding: 0 0 28px 52px; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      position: absolute; left: 0; top: 0; width: 34px; height: 34px;
+      border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.95rem;
+    }
+    .step h3 { margin: 4px 0 6px; }
+    .step p { color: var(--muted); margin: 0 0 12px; }
+
+    .code {
+      position: relative; background: var(--code-bg); color: var(--code-text);
+      border-radius: 10px; padding: 16px 18px; margin: 12px 0; overflow-x: auto;
+      font-size: 0.87rem; line-height: 1.6;
+    }
+    .code pre { margin: 0; white-space: pre; }
+    .copy {
+      position: absolute; top: 8px; right: 8px; border: 1px solid #3a4155;
+      background: #2a3040; color: #cdd3e4; border-radius: 6px;
+      font-size: 0.74rem; padding: 4px 9px; cursor: pointer;
+    }
+    .copy:hover { background: #363e52; }
+
+    .note {
+      background: #fff8e8; border-left: 4px solid #f0b429; border-radius: 6px;
+      padding: 14px 18px; margin: 18px 0; color: #6b4e10; font-size: 0.94rem;
+    }
+    .note strong { color: #513a06; }
+
+    table { border-collapse: collapse; width: 100%; margin-top: 18px; font-size: 0.94rem; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #f0f2f7; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+
+    footer {
+      border-top: 1px solid var(--line); padding: 26px 20px 40px;
+      text-align: center; color: var(--muted); font-size: 0.9rem;
+    }
+    @media (max-width: 600px) {
+      .nav { flex-direction: column; align-items: flex-start; }
+      .step { padding-left: 44px; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand">xhq<span>-qijitu</span>-skill</div>
+    <nav>
+      <a href="#skills">技能介绍</a>
+      <a href="#install">安装</a>
+      <a href="#setup">配置</a>
+      <a href="#usage">使用方法</a>
+      <a href="#troubleshooting">故障排查</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>视频脚本与视频分析的<br><em>Agent Skills</em></h1>
+    <p>两个小巧专注的技能，放进你常用的 Agent 即可使用——WorkBuddy、Codex/ChatGPT、Claude Code 等。改写视频提示词脚本而不改动原文件，或者把视频（本地文件先上传）转成逐镜头拆解。</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">快速开始</a>
+      <a class="btn" href="#usage">查看使用示例</a>
+    </div>
+  </div>
+
+  <section id="skills">
+    <h2>两个技能</h2>
+    <p class="lead">每个技能就是一个 <code>SKILL.md</code> 文件，无需构建，也没有额外依赖。</p>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">改写</span>
+        <h3>video-prompt-rewrite</h3>
+        <p>基于现有的视频生成提示词脚本，按你的要求修改——换风格、翻译、增删场景、调整时长。结果写入<strong>新文件</strong>，原文件保持不变。</p>
+      </div>
+      <div class="card">
+        <span class="tag">分析</span>
+        <h3>video-analysis</h3>
+        <p>将公开的 MP4 URL 发送到 xhq-backend API，返回结构化拆解结果：摘要、完整脚本和镜头列表。结果保存为 <code>video-analysis.json</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>安装步骤</h2>
+    <p class="lead">把 <code>skills/</code> 下的两个文件夹复制到你所用 Agent 的技能目录，然后重启它。</p>
+    <div class="steps">
+      <div class="step">
+        <h3>最简单：让 Agent 自己安装</h3>
+        <p>把下面这句话发给你的 Agent（把 <code>&lt;repo-url&gt;</code> 换成仓库地址），它会自己找到技能目录并完成安装，全程不用命令行：</p>
+        <div class="code"><button class="copy">复制</button><pre>Read &lt;repo-url&gt;/blob/main/INSTALL.md and follow the instructions to install the skills.</pre></div>
+      </div>
+      <div class="step">
+        <h3>不想用命令行：下载 ZIP</h3>
+        <p>在 GitHub 仓库页面点击 <strong>Code → Download ZIP</strong>，解压后把 <code>skills/</code> 里的两个文件夹复制到下一步的目录中。</p>
+      </div>
+      <div class="step">
+        <h3>开发者方式：git clone</h3>
+        <p>克隆本仓库并进入目录：</p>
+        <div class="code"><button class="copy">复制</button><pre>git clone &lt;repo-url&gt; xhq-qijitu-skill
+cd xhq-qijitu-skill</pre></div>
+      </div>
+      <div class="step">
+        <h3>找到你的 Agent 的技能目录</h3>
+        <table>
+          <thead><tr><th>Agent</th><th>项目级</th><th>个人级</th></tr></thead>
+          <tbody>
+            <tr><td>WorkBuddy</td><td><code>.workbuddy/skills/</code></td><td><code>~/.workbuddy/skills/</code></td></tr>
+            <tr><td>Codex</td><td><code>.agents/skills/</code></td><td><code>~/.agents/skills/</code></td></tr>
+            <tr><td>ChatGPT</td><td>以插件方式安装（见下一步）</td><td>—</td></tr>
+            <tr><td>Claude Code</td><td><code>.claude/skills/</code></td><td><code>~/.claude/skills/</code></td></tr>
+            <tr><td>Cursor</td><td><code>.agents/skills/</code> 或 <code>.cursor/skills/</code></td><td><code>~/.cursor/skills/</code></td></tr>
+            <tr><td>Gemini CLI</td><td><code>.agents/skills/</code> 或 <code>.gemini/skills/</code></td><td><code>~/.gemini/skills/</code></td></tr>
+            <tr><td>GitHub Copilot</td><td><code>.agents/skills/</code> 或 <code>.github/skills/</code></td><td><code>~/.copilot/skills/</code></td></tr>
+          </tbody>
+        </table>
+        <p>不确定时用 <code>.agents/skills/</code>——它被多个 Agent 共同支持。文件夹名称必须与 <code>SKILL.md</code> 中的 <code>name:</code> 一致。</p>
+        <p>WorkBuddy 示例：</p>
+        <div class="code"><button class="copy">复制</button><pre>mkdir -p /path/to/your/project/.workbuddy/skills
+cp -R skills/video-prompt-rewrite skills/video-analysis \
+  /path/to/your/project/.workbuddy/skills/</pre></div>
+        <p>Codex 示例：</p>
+        <div class="code"><button class="copy">复制</button><pre>mkdir -p .agents/skills
+cp -R skills/video-prompt-rewrite skills/video-analysis .agents/skills/</pre></div>
+      </div>
+      <div class="step">
+        <h3>也可以作为插件安装</h3>
+        <p>仓库根目录包含 <code>plugin.json</code>（Agent Plugins 1.0）和 <code>.codex-plugin/plugin.json</code>。VS Code、Cursor、GitHub Copilot、ChatGPT、Codex、Kiro 等兼容客户端可以直接把本目录安装为插件，自动加载 <code>skills/</code> 下的两个技能。插件安装不会自动配置下一节的 API 连接。</p>
+      </div>
+      <div class="step">
+        <h3>重启 Agent</h3>
+        <p>技能在启动时扫描。重启你的 Agent，或者开启一个新会话。</p>
+      </div>
+      <div class="step">
+        <h3>验证安装</h3>
+        <p>让 Agent 列出可用技能，或者直接显式调用：</p>
+        <div class="code"><button class="copy">复制</button><pre>/video-prompt-rewrite    # WorkBuddy / Claude Code / Cursor
+$video-analysis          # Codex</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>video-analysis 的一次性配置</h2>
+    <p class="lead"><code>video-prompt-rewrite</code> 开箱即用。<code>video-analysis</code> 会调用远程 API，需要在 Agent 启动<strong>之前</strong>设置两个环境变量。</p>
+    <ol>
+      <li>在 https://www.xiaohongque.com 的网页应用中创建的 API Key（<code>sk_...</code>）</li>
+      <li>后端服务的基础地址——即 <code>xhq-backend</code> 所在的主机，末尾不要带斜杠</li>
+    </ol>
+    <div class="code"><button class="copy">复制</button><pre>export XHQ_API_BASE_URL="https://your-backend-host"
+export XHQ_AGENT_API_KEY="sk_..."</pre></div>
+    <div class="note">
+      <strong>macOS 注意：</strong>如果你从 Finder 或应用图标启动桌面 Agent，终端里的 <code>export</code> 不会生效。请在 Agent 的设置中填写这些变量，或者从执行 <code>export</code> 的终端启动它。切勿把密钥写进技能文件或聊天中。
+    </div>
+    <p>先检查后端是否可访问（无需密钥）：</p>
+    <div class="code"><button class="copy">复制</button><pre>curl -sS "$XHQ_API_BASE_URL/api/v1/capabilities"</pre></div>
+  </section>
+
+  <section id="usage">
+    <h2>使用方法</h2>
+    <p class="lead">在已安装技能的项目中打开 WorkBuddy，直接对话即可。</p>
+
+    <h3>改写脚本</h3>
+    <p>可以使用仓库自带的示例，也可以粘贴你自己的脚本并说明要做的改动：</p>
+    <div class="code"><button class="copy">复制</button><pre>改写 examples/sample_storyboard.md：改成电影感的夜间惊悚风格，
+总时长 12 秒，删除最后一个场景。</pre></div>
+    <div class="code"><button class="copy">复制</button><pre>改写这个视频脚本：改成电影感的夜间惊悚风格，总时长 12 秒。
+
+global:
+  style: bright cartoon
+  total_duration: 20s
+scenes:
+  - id: 1
+    prompt: "A sunny city street at midday. Mira walks toward a train station."
+    duration: 20s
+    camera: tracking shot</pre></div>
+    <p>技能会把结果写入新文件（例如 <code>script_rewritten.md</code>），你提供的输入内容不会被修改。</p>
+
+    <h3>分析视频</h3>
+    <div class="code"><button class="copy">复制</button><pre>分析这个视频：https://vid-xhq.xiaohongque.com/videos/&lt;userId&gt;/&lt;hash&gt;.mp4</pre></div>
+    <p>结果会保存为 <code>video-analysis.json</code>，并在对话中总结各个镜头。如果是<strong>本地文件</strong>，说「上传并分析 <code>/path/to/video.mp4</code>」：技能会先调用 <code>POST /api/v1/upload</code>（multipart 字段 <code>file</code>，Bearer 密钥）上传，拿到返回的公开 URL 后，再调用 <code>POST /api/v1/video-analysis</code>。上传接口会根据文件内容识别类型，视频上限为 100MB。</p>
+  </section>
+
+  <section id="troubleshooting">
+    <h2>故障排查</h2>
+    <table>
+      <thead><tr><th>现象</th><th>解决方法</th></tr></thead>
+      <tbody>
+        <tr><td>技能列表没有显示它们</td><td>开启新会话；确认文件夹名称与每个 SKILL.md 中的 <code>name:</code> 一致</td></tr>
+        <tr><td>HTTP 401</td><td>API Key 缺失或错误，或者环境变量在 WorkBuddy 启动之后才设置</td></tr>
+        <tr><td>HTTP 400</td><td><code>video_url</code> 必须是公开的 <code>http(s)</code> URL</td></tr>
+        <tr><td>HTTP 502</td><td>上游模型暂时不可用——稍后重试</td></tr>
+        <tr><td>提示 "Can not find skill"</td><td>Agent 尚未重新扫描；重启即可</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  MIT 许可证 · 源码：本仓库的 <code>skills/</code> 目录
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.parentElement.querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      });
+    });
+  });
+</script>
+</body>
+</html>

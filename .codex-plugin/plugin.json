@@ -1,0 +1,7 @@
+{
+  "name": "xhq-qijitu-skill",
+  "version": "1.0.0",
+  "description": "Two Agent Skills for rewriting video prompt scripts and analyzing videos through an HTTP API.",
+  "license": "MIT",
+  "skills": "./skills/"
+}

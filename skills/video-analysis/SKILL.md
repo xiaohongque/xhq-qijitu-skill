@@ -1,7 +1,6 @@
 ---
 name: video-analysis
-description: Analyze a publicly accessible video URL via the xhq-backend HTTP API and return a structured shot-by-shot breakdown (summary, full_script, shots). Use when the user provides an MP4 URL such as https://vid-xhq.xiaohongque.com/... and wants the video described, transcribed, or broken into shots.
-allowed-tools: Bash, Read, Write, Glob
+description: Analyze a video via the xhq-backend HTTP API and return a structured shot-by-shot breakdown (summary, full_script, shots). Accepts a public MP4 URL, or a local video file that is uploaded first. Use when the user provides a video URL or a local video path and wants the video described, transcribed, or broken into shots.
 ---
 
 # Video Analysis via HTTP API
@@ -26,9 +25,68 @@ If either is missing, ask the user to set it. Never hardcode a key, never echo i
 
 ## Inputs
 
-- `video_url` (required) — a public `http(s)` URL to a video file, normally an MP4. Take it from `$ARGUMENTS` or the conversation. If absent, ask the user. Reject anything that is not an `http(s)` URL.
+- `video_url` **or** `video_path` (one is required) — take it from the user's message. In agents that expose them, `$ARGUMENTS` or `@file` references are also valid sources.
+  - A public `http(s)` URL to a video file (normally an MP4) → analyze it directly.
+  - A local file path → upload it first (next section), then analyze the returned public URL.
+  - If neither is given, ask the user. Reject anything that is neither an `http(s)` URL nor an existing local file.
 - `model` (optional) — video-capable model name. Only send it when the user explicitly asks; the backend chooses its own default otherwise.
 - `mime_type` (optional) — defaults to `video/mp4`.
+
+## If the input is a local file, upload it first
+
+The analysis endpoint accepts only a public URL, so a local file must be uploaded first. The upload endpoint detects the real media type from the file bytes and enforces a 100MB video limit.
+
+1. Check the path exists:
+
+```bash
+test -f "$LOCAL_PATH" && echo FILE_OK || echo FILE_MISSING
+```
+
+If missing, ask the user to correct the path.
+
+2. Upload with the Bearer key, using multipart field `file`:
+
+```bash
+UP_RESP=$(mktemp)
+UP_HTTP=$(curl -sS -o "$UP_RESP" -w '%{http_code}' -X POST \
+  "$XHQ_API_BASE_URL/api/v1/upload" \
+  -H "Authorization: Bearer $XHQ_AGENT_API_KEY" \
+  -F "file=@${LOCAL_PATH}")
+printf 'UPLOAD_HTTP=%s\n' "$UP_HTTP"
+cat "$UP_RESP"
+```
+
+3. Require `UPLOAD_HTTP` to be `200` and `success: true`, then take the hosted URL:
+
+```bash
+VIDEO_URL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["url"])' "$UP_RESP")
+rm -f "$UP_RESP"
+printf 'VIDEO_URL=%s\n' "$VIDEO_URL"
+```
+
+If the response contains `meta`, mention its width/height/duration in the final report. On `413` the file exceeds 100MB; on `400` the content type is unsupported; on `401` the key is invalid. Stop on any failure — never send a local path to the analysis endpoint.
+
+Reference form (do not paste the real key):
+
+```bash
+curl -X POST "<BASE_URL>/api/v1/upload" \
+  -H "Authorization: Bearer sk_xxxxxxxx" \
+  -F "file=@/path/to/video.mp4"
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "url": "https://vid-xhq.xiaohongque.com/videos/<userId>/<seed>.mp4",
+  "type": "video",
+  "size": 12345678,
+  "meta": { "width": 1280, "height": 720, "duration": 30 }
+}
+```
+
+Then continue to "Call the endpoint" with the returned `VIDEO_URL`.
 
 ## Call the endpoint
 
@@ -72,7 +130,7 @@ curl -X POST "<BASE_URL>/api/v1/video-analysis" \
 
 - Require `HTTP` to be `200` and the parsed JSON to have `success: true` and `shots` as an array.
 - On failure, show the `message` field from the response and stop. Do not retry blindly. Common cases: `400` invalid `video_url`, `401` bad API key, `502` upstream model failure.
-- If the URL is private or local, it will fail — see Notes for the upload path.
+- Never send a local path or a private URL to the analysis endpoint; upload local files first and use the returned public URL.
 
 ## Output
 
@@ -93,7 +151,6 @@ On success, the response has this shape:
 
 ## Notes
 
-- Local files must be uploaded first: `POST /api/v1/upload` with Bearer key and multipart field `file`, then pass the returned public URL here.
 - Only pass `model` or `mime_type` when requested; otherwise let the backend default apply.
 - This skill calls the API — it does not generate or edit videos.
 - Remove the temp response file when finished (`rm -f "$RESP"`).
